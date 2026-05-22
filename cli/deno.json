@@ -1,0 +1,7 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-net --allow-read --allow-write --allow-env src/main.ts",
+    "build": "deno compile --allow-net --allow-read --allow-write --allow-env --output dist/aa src/main.ts",
+    "build:all": "bash scripts/build-all.sh"
+  }
+}
