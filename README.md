@@ -61,7 +61,7 @@ See [RELEASING.md](RELEASING.md) for the full release procedure and [docs/GITHUB
 ## Related projects
 
 - [**antialienate.com**](https://antialienate.com) — the web app (closed-source SaaS this CLI talks to)
-- [**AntiAlienate/antialienate-knowledge**](https://github.com/AntiAlienate/antialienate-knowledge) — public knowledge base (case law across 84+ jurisdictions, statutes, clinical protocols) that `aa law` queries
+- [**AntiAlienate/knowledge**](https://github.com/AntiAlienate/knowledge) — public knowledge base (case law across 84+ jurisdictions, statutes, clinical protocols) that `aa law` queries
 
 ## License
 
