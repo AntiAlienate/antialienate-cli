@@ -2,58 +2,74 @@
 
 End-to-end: from a code change to a binary anyone can install with one line.
 
-## One-time setup
+## Where users get binaries
 
-1. Confirm the GitHub repo that hosts this codebase. The installer at
-   `public/install.sh` and the release workflow both default to
-   **`AntiAlienate/antialienate`**.
+`curl -fsSL https://antialienate.com/install.sh | sh` downloads
+`https://get.antialienate.com/latest/<asset>` and verifies it against
+`https://get.antialienate.com/latest/checksums.txt`. Pinned installs use
+`https://get.antialienate.com/vX.Y.Z/…` (`AA_VERSION=vX.Y.Z`).
 
-   If your repo has a different name, update `AA_REPO` at the top of
-   `public/install.sh` so the installer pulls from the right place. The
-   workflow itself always releases to whatever repo it's running in, so no
-   change needed there.
+`get.antialienate.com` is an object store (Cloudflare R2 bucket `aa-cli`,
+custom domain). Each release is a prefix:
 
-2. That's it. No tokens, no secrets — the workflow uses the built-in
-   `GITHUB_TOKEN`.
+```
+vX.Y.Z/aa-linux-x64
+vX.Y.Z/aa-linux-arm64
+vX.Y.Z/aa-macos-x64
+vX.Y.Z/aa-macos-arm64
+vX.Y.Z/aa-windows-x64.exe
+vX.Y.Z/checksums.txt
+latest/…            (same six files; what the installer resolves by default)
+```
+
+The GitHub Release created by `.github/workflows/release.yml` is a
+convenience mirror; it does not feed the installer.
 
 ## Cutting a release
 
-From your local clone of the repo, on the branch you want to ship:
+1. Bump `VERSION` in `cli/src/main.ts` and commit.
 
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
+2. Build all five targets and the checksum file:
 
-That's the whole release process. The `Release aa CLI` workflow will:
+   ```bash
+   cd cli
+   mkdir -p dist
+   for t in x86_64-unknown-linux-gnu:aa-linux-x64 \
+            aarch64-unknown-linux-gnu:aa-linux-arm64 \
+            x86_64-apple-darwin:aa-macos-x64 \
+            aarch64-apple-darwin:aa-macos-arm64 \
+            x86_64-pc-windows-msvc:aa-windows-x64.exe; do
+     deno compile --allow-all --target "${t%%:*}" --output "dist/${t##*:}" src/main.ts
+   done
+   (cd dist && sha256sum aa-* > checksums.txt)
+   ```
 
-1. Compile 5 binaries with Deno (macOS x64/arm64, Linux x64/arm64, Windows x64)
-2. Generate `checksums.txt` (SHA256 for each binary)
-3. Create a GitHub Release named `aa v0.1.0` with auto-generated release notes
-4. Attach all 6 files (5 binaries + checksums)
+3. Upload the six files to `vX.Y.Z/` in the `aa-cli` bucket (R2 API token
+   with object write on that bucket; the account is the AntiAlienate
+   Cloudflare account, not AutomateScale's). Verify from the public host
+   before touching `latest/`:
 
-Total runtime: ~2 minutes.
+   ```bash
+   for f in aa-linux-x64 aa-linux-arm64 aa-macos-x64 aa-macos-arm64 aa-windows-x64.exe checksums.txt; do
+     curl -fsSLo "$f" "https://get.antialienate.com/vX.Y.Z/$f"
+   done
+   sha256sum -c checksums.txt
+   ./aa-linux-x64 --version      # must print X.Y.Z
+   ```
 
-## Verifying the release
+4. Upload the same six files to `latest/`, then run the public installer
+   into a clean HOME and confirm `aa --version` and `aa law open kenya`.
 
-After the workflow finishes:
+5. Optionally tag (`git tag vX.Y.Z && git push origin vX.Y.Z`) so the
+   workflow attaches CI-built binaries to a GitHub Release. Those binaries
+   are built independently and will have different checksums from the
+   installer's.
 
-```bash
-# Should download and install the binary you just released
-curl -fsSL https://antialienate.com/install.sh | sh
+## Rollback
 
-# Should print the version
-aa --version
-```
-
-The installer verifies SHA256 automatically. If you see `✓ Checksum verified`
-the release is good.
-
-## Manual trigger (without a tag)
-
-You can also run the workflow from the GitHub Actions tab via
-**Run workflow → tag: v0.1.1**. Useful for re-running a failed release without
-having to delete and recreate a tag.
+Every previous release stays under its own prefix. To roll `latest/` back,
+copy the six files from the previous `vX.Y.Z/` prefix over `latest/`.
+Never delete a versioned prefix that a pinned install may still reference.
 
 ## Versioning
 
@@ -62,16 +78,3 @@ Use semver:
 - `v0.1.x` — Phase 1 CLI (free `aa law` commands)
 - `v0.2.x` — adds authenticated forensic commands
 - `v1.0.0` — stable, public launch
-
-## Rollback
-
-If a release ships broken:
-
-```bash
-# Delete the tag locally and remotely
-git tag -d v0.1.0
-git push origin :refs/tags/v0.1.0
-```
-
-Then delete the GitHub Release from the Releases page. The installer will
-fall back to the previous `latest` release automatically.
