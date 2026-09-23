@@ -1,5 +1,5 @@
 // `aa` — AntiAlienate CLI
-// MIT licensed. Source: https://github.com/antialienate/cli
+// MIT licensed. Source: https://github.com/AntiAlienate/antialienate-cli
 //
 // A thin, dumb HTTP client. All intelligence lives behind authenticated
 // edge functions on antialienate.com. Forking this binary gets you a curl
@@ -8,14 +8,16 @@
 const API_BASE = Deno.env.get("AA_API_BASE")
   ?? "https://tlsgkascpiwgbckacxzd.supabase.co/functions/v1";
 const WEB_BASE = Deno.env.get("AA_WEB_BASE") ?? "https://antialienate.com";
-const VERSION  = "0.1.0";
+const VERSION  = "0.1.1";
 
 const CONFIG_DIR = `${Deno.env.get("HOME") ?? "."}/.antialienate`;
 const CONFIG_FILE = `${CONFIG_DIR}/config.json`;
 const CACHE_DIR  = `${CONFIG_DIR}/cache`;
 
 // Public knowledge repo — zero-credit, zero-server law lookup.
-const KNOWLEDGE_REPO  = "AntiAlienate/antialienate-knowledge";
+const KNOWLEDGE_REPO  = "AntiAlienate/knowledge";
+// Rendered knowledge site — every entry lives at /<path-without-.md>/.
+const KNOWLEDGE_WEB   = Deno.env.get("AA_KNOWLEDGE_WEB") ?? "https://knowledge.antialienate.com";
 const KNOWLEDGE_BRANCH = "main";
 const KNOWLEDGE_RAW   = `https://raw.githubusercontent.com/${KNOWLEDGE_REPO}/${KNOWLEDGE_BRANCH}`;
 const KNOWLEDGE_API   = `https://api.github.com/repos/${KNOWLEDGE_REPO}`;
@@ -387,12 +389,24 @@ async function cmdLawSearch(query: string, args: string[]) {
   lawFooter();
 }
 
+function findEntry(m: LawManifest, id: string) {
+  const clean = id.replace(/^\/+|\/+$/g, "");
+  const path = `case-law/${clean}.md`;
+  return m.files.find((f) => f.path.toLowerCase() === path.toLowerCase())
+      ?? m.files.find((f) => f.path.toLowerCase() === `${clean.toLowerCase()}.md`)
+      ?? m.files.find((f) => f.path.toLowerCase().endsWith(`/${clean.toLowerCase()}.md`));
+}
+
+function entryUrl(path: string): string {
+  // case-law/belgium/penal-code-art-432.md -> https://knowledge.antialienate.com/case-law/belgium/penal-code-art-432/
+  // case-law/italy/README.md               -> https://knowledge.antialienate.com/case-law/italy/
+  return `${KNOWLEDGE_WEB}/${path.replace(/\/README\.md$/, "").replace(/\.md$/, "")}/`;
+}
+
 async function cmdLawCite(id: string | undefined, args: string[]) {
   if (!id) fail("Usage: aa law cite <id>   e.g. aa law cite belgium/penal-code-art-432");
   const m = await loadManifest();
-  const path = `case-law/${id.replace(/^\/+|\/+$/g, "")}.md`;
-  const file = m.files.find((f) => f.path.toLowerCase() === path.toLowerCase())
-            ?? m.files.find((f) => f.path.toLowerCase().endsWith(`/${id.toLowerCase()}.md`));
+  const file = findEntry(m, id);
   if (!file) fail(`No entry found for "${id}". Try: aa law list <jurisdiction>`);
   const body = await fetchEntry(file.path, file.sha);
   if (jsonFlag(args)) {
@@ -403,6 +417,7 @@ async function cmdLawCite(id: string | undefined, args: string[]) {
       manifest_sha: m.sha,
       source: `${KNOWLEDGE_RAW}/${file.path}`,
       github: `https://github.com/${KNOWLEDGE_REPO}/blob/${m.sha}/${file.path}`,
+      web: entryUrl(file.path),
       body,
     });
   }
@@ -412,6 +427,7 @@ async function cmdLawCite(id: string | undefined, args: string[]) {
   console.log(`  Source:   ${KNOWLEDGE_RAW}/${file.path}`);
   console.log(`  Provenance (commit SHA):  ${m.sha}`);
   console.log(`  Permalink: https://github.com/${KNOWLEDGE_REPO}/blob/${m.sha}/${file.path}`);
+  console.log(`  Web:      ${entryUrl(file.path)}`);
   lawFooter();
 }
 
@@ -423,7 +439,10 @@ async function cmdLawSync() {
 
 async function cmdLawOpen(id: string | undefined) {
   if (!id) fail("Usage: aa law open <id>");
-  const url = `${WEB_BASE}/case-law/${id.replace(/^\/+|\/+$/g, "")}`;
+  const m = await loadManifest();
+  const file = findEntry(m, id);
+  if (!file) fail(`No entry found for "${id}". Try: aa law search "<query>"`);
+  const url = entryUrl(file.path);
   try {
     const opener = Deno.build.os === "darwin" ? "open"
       : Deno.build.os === "windows" ? "start" : "xdg-open";
