@@ -8,7 +8,7 @@
 const API_BASE = Deno.env.get("AA_API_BASE")
   ?? "https://tlsgkascpiwgbckacxzd.supabase.co/functions/v1";
 const WEB_BASE = Deno.env.get("AA_WEB_BASE") ?? "https://antialienate.com";
-const VERSION  = "0.1.1";
+const VERSION  = "0.1.2";
 
 const CONFIG_DIR = `${Deno.env.get("HOME") ?? "."}/.antialienate`;
 const CONFIG_FILE = `${CONFIG_DIR}/config.json`;
