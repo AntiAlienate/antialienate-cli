@@ -21,15 +21,40 @@ This repo is the **client only** (MIT). The server, AI prompts, forensic engines
 | Pro | $29/mo | 10,000 | 5,000/mo |
 | Top-up | $10 = 500 credits | — | pay-as-go |
 
-## Build from source
+## Build & test from source
 
 Requires [Deno](https://deno.land) 1.40+.
 
 ```bash
 cd cli
+deno task check
+deno task lint
+deno task test
 deno compile --allow-net --allow-read --allow-write --allow-env \
   --output aa src/main.ts
 ```
+
+## Public knowledge base (`aa law`)
+
+`aa law` reads `manifest.json` and per-collection indexes directly from the canonical [`antialienated/knowledge`](https://github.com/antialienated/knowledge) repository (zero credits, no login required):
+
+```bash
+aa law sync
+aa law categories
+aa law jurisdictions
+aa law list playbooks
+aa law list belgium
+aa law search "parental alienation" --type=playbooks
+aa law cite belgium/penal-code-art-432
+aa law open kenya
+```
+
+Environment overrides:
+
+- `AA_KNOWLEDGE_BASE_URL` — primary knowledge base URL (defaults to `https://raw.githubusercontent.com/antialienated/knowledge/main`)
+- `AA_KNOWLEDGE_FALLBACK_URL` — optional comma-separated fallback base URL(s) (defaults to canonical `https://raw.githubusercontent.com/antialienated/knowledge/main` when primary differs)
+- `AA_KNOWLEDGE_WEB` — rendered knowledge site base URL for `aa law open` / provenance links (defaults to `https://antialienate.com/knowledge`)
+- `AA_KNOWLEDGE_TIMEOUT_MS` — per-request HTTP timeout in milliseconds (defaults to `10000`)
 
 Or build all cross-platform binaries at once:
 
@@ -49,7 +74,9 @@ See [RELEASING.md](RELEASING.md) for the full release procedure and [docs/GITHUB
 ```
 .
 ├── cli/                       # CLI source (Deno + TypeScript)
-│   ├── src/main.ts            # entry point
+│   ├── src/main.ts            # CLI entry point
+│   ├── src/knowledge.ts       # canonical knowledge-base client
+│   ├── tests/knowledge_test.ts# unit tests
 │   ├── scripts/build-all.sh   # cross-platform build
 │   ├── deno.json              # Deno config
 │   └── LICENSE                # MIT
@@ -61,7 +88,7 @@ See [RELEASING.md](RELEASING.md) for the full release procedure and [docs/GITHUB
 ## Related projects
 
 - [**antialienate.com**](https://antialienate.com) — the web app (closed-source SaaS this CLI talks to)
-- [**AntiAlienate/knowledge**](https://github.com/AntiAlienate/knowledge) — public knowledge base (case law across 84+ jurisdictions, statutes, clinical protocols) that `aa law` queries
+- [**antialienated/knowledge**](https://github.com/antialienated/knowledge) — canonical public knowledge base (case law, jurisdictions, statutes, case studies, playbooks, evidence, clinical frameworks, templates, and practitioners) that `aa law` queries
 
 ## License
 
