@@ -1,12 +1,11 @@
 # Repository layout and where things ship
 
 This repository holds the source of the `aa` command-line tool
-(`cli/src/main.ts`, Deno). It is one of three repositories in the
-`AntiAlienate` organisation:
+(`cli/src/main.ts`, Deno). The open-source stack spans three repositories:
 
 | Repository | Purpose |
 |---|---|
-| `AntiAlienate/knowledge` | The open knowledge corpus (CC BY 4.0) behind knowledge.antialienate.com. `aa law …` reads this repository's tree directly. |
+| `antialienated/knowledge` | The canonical open knowledge corpus (CC BY 4.0) behind https://antialienate.com/knowledge. `aa law …` reads `manifest.json` and per-collection indexes directly from `https://raw.githubusercontent.com/antialienated/knowledge/main` (overridable via `AA_KNOWLEDGE_BASE_URL`). |
 | `AntiAlienate/antialienate-cli` | This repository — the CLI source and release workflow. |
 | `AntiAlienate/antialienate-mcp` | The MCP server. |
 
@@ -31,5 +30,5 @@ mirror only.
 ```bash
 aa --version
 aa law sync            # prints the entry count and the knowledge commit it synced
-aa law open kenya      # opens https://knowledge.antialienate.com/jurisdictions/kenya/
+aa law open kenya      # opens https://antialienate.com/knowledge/jurisdictions/kenya/
 ```
